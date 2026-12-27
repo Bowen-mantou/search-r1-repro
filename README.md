@@ -5,6 +5,14 @@
 > 教程的**独立改进版**。用 GRPO 强化学习训练 Qwen3.5-4B 学会「何时搜索、搜什么、
 > 如何用搜索结果回答问题」——检索不是外部管线写死的，而是模型自己决策的工具调用。
 
+> **2026-11/12 更新（评测驱动的后续工作）**：本仓库记录的是 2026-09 的 QLoRA/veRL GRPO 训练线；之后的评测驱动实验修正了部分口径，新进展如下（详细报告与代码不在本仓库内）：
+>
+> - 本仓库中的 `correct_rate 81.2%` 是**训练批次内部指标**（训练题上采样正确率），**不是 held-out EM**，不能与论文/全量严格 EM 直接比较。
+> - **独立 400 题**：Reader SFT 从基座 23.25% 提升至 **36.25%**（+13.0pp，McNemar p=1.8e-7；后续审计发现 1 题训练哈希重叠，已在报告中披露）。
+> - **51,713 全量 7 类严格 EM**：早期四模块系统 **30.96%**；论文 3B PPO 基线约 30（更强的 instruct-GRPO 版本为 32.5–33.6）。
+> - **评测纠偏**：旧测试集 39% 混有别名/歧义/多跳；清洗后 61.2%，但其中 29% 与训练集重叠；真正独立测试集为 36.25%（人类推算约 88%）。4 选 1 诊断 35.3%。
+> - 2026-12 起的**多轮反馈架构**（统一生成策略）正在设计中，效果待独立验证；本文档中的训练结果仍对应 2026-09 训练线。
+
 ```
 用户问题: "Which shopping mall is owned by GGP and located in Texas?"
     ↓ 模型自主决策
@@ -27,7 +35,7 @@ Answer: Baybrook Mall
 | 训练方式 | 4-bit QLoRA（rank=16） | 全参数 FSDP（2×4090，CPU offload） |
 | 推理引擎 | HF `model.generate()` | vLLM + PagedAttention |
 | 定位 | 快速验证算法想法（~16min/步） | 生产级多卡分布式框架 |
-| 验证结果 | correct_rate 最高 **81.2%** | 训练启动与全链路调试完成；TransferQueue 调度瓶颈定量分析 |
+| 验证结果 | 训练批次 correct_rate 最高 **81.2%**（非 held-out EM） | 训练启动与全链路调试完成；TransferQueue 调度瓶颈定量分析 |
 
 ## 核心改进点（相对上游教程）
 
@@ -54,7 +62,7 @@ Answer: Baybrook Mall
 | 实验 | 方法 | 结果 | 状态 |
 |------|------|------|------|
 | SFT 冷启动 | QLoRA（r=32），397 条蒸馏轨迹，3 epochs | loss 1.6515 → 0.1143 | ✅ |
-| v2 纯 RL（GRPO） | QLoRA，DeepSeek 搜索 | correct_rate **81.2%**（step 3 peak） | ✅ |
+| v2 纯 RL（GRPO） | QLoRA，DeepSeek 搜索 | 训练批次 correct_rate **81.2%**（step 3 peak，非 held-out EM） | ✅ |
 | E3-B v2（+LLDS） | 比例缩放 LLDS | 最高 81.2%，低点可恢复，不再永久崩溃 | ✅ |
 | veRL 全参数 GRPO | 2×4090，FSDP offload | 训练启动 + 12 轮调试完成；TQ 瓶颈定量分析 | ✅ |
 
