@@ -63,7 +63,7 @@ Answer: Baybrook Mall
 |------|------|------|------|
 | SFT 冷启动 | QLoRA（r=32），397 条蒸馏轨迹，3 epochs | loss 1.6515 → 0.1143 | ✅ |
 | v2 纯 RL（GRPO） | QLoRA，DeepSeek 搜索 | 训练批次 correct_rate **81.2%**（step 3 peak，非 held-out EM） | ✅ |
-| E3-B v2（+LLDS） | 比例缩放 LLDS | 最高 81.2%，低点可恢复，不再永久崩溃 | ✅ |
+| E3-B v2（+LLDS） | 比例缩放 LLDS | 训练批次 correct_rate 最高 81.2%，低点可恢复，不再永久崩溃 | ✅ |
 | veRL 全参数 GRPO | 2×4090，FSDP offload | 训练启动 + 12 轮调试完成；TQ 瓶颈定量分析 | ✅ |
 
 **veRL 管线的性能分析**：环境侧（OOM、API 漂移、Mamba 限制等 12 轮调试）全部
